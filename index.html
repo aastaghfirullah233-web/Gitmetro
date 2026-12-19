@@ -1,0 +1,1386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitMetro — A transit map for Git</title>
+<meta name="description" content="Learn Git by exploring an interactive subway map of branches, merges, and commits. Try a sandbox or map your own history.">
+<style>
+:root{color-scheme:dark;--bg-canvas:#07090D;--bg-grid:rgba(255,255,255,.045);--panel-bg:rgba(15,19,28,.82);--border-hairline:rgba(255,255,255,.09);--border-focus:rgba(56,189,248,.45);--text-primary:#F3F5F8;--text-muted:#8A94A6;--station-fill:#0B0E14;--accent:#48DBAB;--chip:#171e29;--main:#10B981;--develop:#3B82F6;--violet:#8B5CF6;--cyan:#06B6D4;--pink:#EC4899;--amber:#F59E0B;--red:#EF4444;--mono:"JetBrains Mono","SF Mono",Consolas,monospace;font:14px Inter,-apple-system,BlinkMacSystemFont,sans-serif}
+[data-theme=vignelli]{color-scheme:light;--bg-canvas:#F4F1EA;--bg-grid:rgba(17,17,17,.06);--panel-bg:rgba(255,255,255,.90);--border-hairline:rgba(17,17,17,.12);--text-primary:#111315;--text-muted:#5C6470;--station-fill:#FFFFFF;--accent:#006c50;--chip:#eceae4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg-canvas);color:var(--text-primary)}button,input,select,textarea{font:inherit;color:inherit}button,input,select,textarea{border:1px solid var(--border-hairline);border-radius:8px;background:var(--chip);padding:8px 10px}button{cursor:pointer;white-space:nowrap}button:hover,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:1px solid var(--border-focus);outline-offset:2px}button[aria-pressed=true],.active{color:var(--accent);border-color:color-mix(in srgb,var(--accent),transparent 65%);background:color-mix(in srgb,var(--accent) 10%,var(--chip))}button:disabled{opacity:.45;cursor:default}a{color:var(--accent)}[hidden]{display:none!important}h1,h2,h3,p{margin:0}p{line-height:1.55}small,.muted{color:var(--text-muted)}code,kbd,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}kbd{font-size:10px;color:var(--text-muted)}#app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}header{z-index:6;display:flex;align-items:center;gap:14px;min-height:65px;padding:10px 21px;border-bottom:1px solid var(--border-hairline);background:var(--panel-bg)}.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:770;letter-spacing:-.05em}.mark{width:27px;height:27px;border:1px solid var(--border-hairline);border-radius:8px;background:linear-gradient(135deg,transparent 43%,var(--main) 44% 53%,transparent 54%),var(--chip);position:relative}.mark:after{content:"";position:absolute;inset:8px;border:2px solid var(--main);border-radius:50%;background:var(--station-fill)}header nav{display:flex;gap:5px}header nav button{background:transparent;border-color:transparent}.header-end{margin-left:auto;display:flex;gap:6px}
+.shell{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0;position:relative}.shell.closed{grid-template-columns:minmax(0,1fr)}.panel{background:var(--panel-bg);backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--border-hairline);border-radius:13px}.rail{border-width:0 1px 0 0;border-radius:0;padding:21px 17px;overflow:auto;z-index:4}.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.spread{justify-content:space-between}.rail h2{font-size:18px;letter-spacing:-.035em}.chapters{display:grid;gap:4px;margin:15px 0}.chapters button{text-align:left;font-size:12px;white-space:normal}.lesson{padding:14px;background:var(--station-fill);border:1px solid var(--border-hairline);border-radius:11px}.lesson h3{font-size:15px;margin-bottom:7px}.lesson p{font-size:12px;color:var(--text-muted)}.lesson .row{margin-top:10px}.lesson button{font-size:11px;white-space:normal;text-align:left}.spaced{display:grid;gap:10px;margin-top:15px}
+#map{position:relative;overflow:hidden;min-width:0;background:radial-gradient(var(--bg-grid) 1px,transparent 1px) 0 0/24px 24px,var(--bg-canvas)}#track{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}#track:active{cursor:grabbing}.mast{position:absolute;top:23px;left:23px;right:23px;pointer-events:none}.mast .row button{pointer-events:auto}.mast h1{font-size:clamp(25px,4vw,53px);line-height:1.04;letter-spacing:-.07em;margin:12px 0 7px;overflow-wrap:anywhere}.eyebrow{font:10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}.tools{position:absolute;top:23px;right:23px;display:flex;gap:5px}.tools button,.mast button,.header-end button{font-size:11px}.status{font:11px var(--mono);color:var(--text-muted);line-height:1.5}.legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding-top:9px;font:10px var(--mono)}.legend span{display:flex;gap:5px;align-items:center}.legend i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.terminal,.playback,.minimap,.privacy,.heat,.inspector{position:absolute;z-index:2}.terminal{bottom:67px;left:16px;max-width:calc(100% - 32px);width:485px;padding:9px}.terminal form{display:flex;gap:7px;align-items:center}.terminal input{flex:1;min-width:0;font:12px var(--mono)}.terminal .row{margin-top:7px}.terminal .row button{font:10px var(--mono);padding:4px 6px}.playback{bottom:15px;left:50%;transform:translateX(-50%);padding:6px;display:flex;align-items:center;gap:5px;width:max-content;max-width:calc(100% - 18px);border-radius:30px}.playback button,.playback select{font-size:11px;padding:6px 8px}.playback input{width:clamp(58px,15vw,180px);padding:0;accent-color:var(--main)}.playback output{font:10px var(--mono);white-space:nowrap;padding-right:4px}.minimap{right:15px;bottom:67px;width:155px;padding:5px}.minimap canvas{width:100%;height:74px;display:block;touch-action:none;cursor:crosshair}.minimap button{width:100%;font-size:10px;padding:3px}.privacy{left:16px;bottom:22px;display:flex;align-items:center;gap:6px;font-size:9px;color:var(--text-muted)}.privacy button{padding:2px 5px;font-size:10px}.heat{right:16px;top:69px;width:222px;padding:10px}.heat button{width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;font:10px var(--mono);margin-top:4px}.inspector{right:11px;top:11px;bottom:66px;width:min(344px,calc(100% - 22px));padding:16px;overflow:auto;z-index:5;box-shadow:0 12px 40px #0004;animation:slide .22s ease-out}@keyframes slide{from{transform:translateX(35px);opacity:0}}.inspector h2{font-size:21px;overflow-wrap:anywhere}.inspector code{overflow-wrap:anywhere}.diff{font:11px var(--mono);overflow-wrap:anywhere;margin-top:10px}.bar{height:4px;background:var(--chip);display:flex;margin-top:4px;border-radius:3px;overflow:hidden}.plus{color:var(--main)}.minus{color:var(--red)}.alert{color:var(--red)}dialog{color:var(--text-primary);width:min(550px,calc(100% - 22px));padding:18px;box-shadow:0 20px 80px #0007}dialog::backdrop{background:#0008}dialog textarea{width:100%;min-height:180px;font:11px var(--mono)}dialog pre{overflow:auto;white-space:pre-wrap;font:11px var(--mono);padding:9px;background:var(--chip)}#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:80%;z-index:7;padding:9px 13px;font-size:12px;pointer-events:none}
+@media(max-width:1250px){.privacy span{display:none}}
+@media(max-width:1120px){.terminal{width:min(455px,calc(100% - 192px))}}
+@media(max-width:860px){header{gap:6px;padding:8px;flex-wrap:wrap;min-height:52px}.brand{font-size:16px}header nav button{font-size:11px;padding:7px}.shell,.shell.closed{grid-template-columns:minmax(0,1fr)}.shell #map{grid-column:1;grid-row:1}.rail{position:absolute;left:8px;top:54px;bottom:66px;width:min(300px,calc(100% - 16px));border:1px solid var(--border-hairline);border-radius:13px}.mast{left:12px;right:12px;top:11px}.mast h1{margin-top:16px}.tools{top:11px;right:9px}.inspector{top:46px}.heat{top:49px}.privacy{bottom:23px;left:5px}}
+@media(max-width:540px){header nav{order:3;width:100%}header nav button{flex:1}.tools button{padding:5px;font-size:10px}.mast button{padding:5px}.eyebrow{display:none}.minimap{width:100px;bottom:65px;right:6px}.minimap canvas{height:55px}.terminal{left:6px;width:calc(100% - 118px);bottom:65px;padding:5px}.terminal .row button:nth-child(n+4){display:none}.privacy{bottom:5px}.playback{bottom:22px;gap:3px}.playback button,.playback select{padding:4px 5px}.legend{gap:4px 8px}.status{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<div class="brand"><span class="mark" aria-hidden="true"></span>GitMetro</div>
+<nav aria-label="Mode"><button id="learn" aria-pressed="true">Learn Git Visually</button><button id="explore" aria-pressed="false">Map Any Repository</button></nav>
+<div class="header-end"><button id="theme" title="Toggle theme (T)">Theme <kbd>T</kbd></button><button id="audio" aria-pressed="false">Sound off</button><button id="support">Support GitMetro ☕</button></div>
+</header>
+<div class="shell" id="shell">
+<aside class="rail panel" id="rail">
+<section id="learning"><h2>Field guide</h2><div id="chapters" class="chapters"></div><div class="lesson" id="lesson"></div></section>
+<section id="repository" hidden><h2>Repository explorer</h2>
+<div class="spaced"><button id="demo">Load AstraCore Engine · 45 commits</button>
+<form id="repo-form" class="spaced"><label for="repo-input">Public GitHub repository</label><input id="repo-input" placeholder="owner/repo or GitHub URL" required><button>Map repository</button></form>
+<p class="muted" id="repo-status" role="status">Up to 120 commits from branch and release history. Dotted links mark parents beyond the import window.</p>
+<button id="offline">Offline paste mode</button></div></section>
+<div class="spaced"><button id="share">Copy scenario URL</button><button id="poster">Export Poster PNG</button></div>
+</aside>
+<main id="map" aria-label="Interactive Git transit map">
+<canvas id="track" tabindex="0" aria-label="Commit map. Use the timeline or station list to inspect commits."></canvas>
+<div class="mast"><div class="row"><button id="rail-toggle" aria-controls="rail">☰ Guide</button><span class="eyebrow">Git history / network map</span></div>
+<h1 id="title"></h1><div class="status" id="status"></div><div class="legend" id="legend"></div></div>
+<div class="tools"><button id="ghost" aria-pressed="false" title="Show Ghost Reflog (G)">Ghosts <kbd>G</kbd></button><button id="hot" aria-pressed="false" title="Thermal X-Ray (H)">X-Ray <kbd>H</kbd></button><button id="cli-toggle" aria-controls="terminal">CLI</button></div>
+<section class="heat panel" id="heat" hidden></section>
+<section class="terminal panel" id="terminal"><form id="cli-form"><label for="command" class="mono" aria-label="Git command">❯</label><input id="command" autocomplete="off" spellcheck="false" placeholder='git commit -m "First snapshot"'><button>Run</button></form><div id="suggestions" class="row"></div></section>
+<div class="minimap panel"><canvas id="mini" aria-label="Draggable map overview"></canvas><button id="fit">Fit Map <kbd>F</kbd></button></div>
+<div class="playback panel" aria-label="Time-travel playback"><button id="prev" aria-label="Previous commit">←</button><button id="play" aria-label="Play (Space)">▶</button><button id="next" aria-label="Next commit">→</button><input id="scrub" type="range" min="0" value="0" aria-label="Commit timeline"><output id="counter"></output><select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><button id="stations" aria-label="Browse stations">List</button></div>
+<div class="privacy"><span>100% Client-Side • Zero Backend • Code Stays In Your Tab</span><button id="shortcuts" aria-label="Keyboard shortcuts">?</button></div>
+<aside class="inspector panel" id="inspector" aria-label="Station inspector" hidden></aside>
+<div id="toast" class="panel" role="status" hidden></div>
+</main></div></div>
+<dialog id="modal" class="panel"></dialog>
+<script>
+"use strict";
+const DONATION_URL = "";
+const PUBLIC_REPO_URL = "https://github.com/aastaghfirullah233-web/Gitmetro";
+
+function repositoryUrl() {
+  if (PUBLIC_REPO_URL) return PUBLIC_REPO_URL;
+  const host = location.hostname;
+  const repo = location.pathname.split("/").filter(Boolean)[0];
+  if (host.endsWith(".github.io") && repo && /^[\w.-]+$/.test(repo) && !repo.includes(".")) {
+    return "https://github.com/" + host.slice(0,-".github.io".length) + "/" + repo;
+  }
+  return "";
+}
+const $ = id => document.getElementById(id);
+const el = (tag, value, cls) => {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (cls) node.className = cls;
+  return node;
+};
+const button = (value, action) => {
+  const node = el("button", value);
+  node.type = "button";
+  node.onclick = action;
+  return node;
+};
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const short = sha => sha.slice(0, 7);
+const fnv1a = value => {
+  let hash = 2166136261;
+  for (const char of value) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+  return (hash >>> 0).toString(16).padStart(8, "0");
+};
+const palette = {main:"#10B981", master:"#10B981", develop:"#3B82F6", conflict:"#EF4444", hotfix:"#F59E0B"};
+const feature = ["#8B5CF6", "#06B6D4", "#EC4899"];
+const color = line => palette[line] || (line.startsWith("hotfix/") ? palette.hotfix :
+  feature[line === "feature/shader-pipeline" ? 0 : line === "feature/netcode" ? 1 : parseInt(fnv1a(line),16)%3]);
+const file = (path, add = 8, del = 2) => ({path, add, del});
+const iso = n => new Date(n).toISOString();
+
+class GitVM {
+  constructor(name, start = Date.now()) {
+    this.name = name;
+    this.clock = start;
+    this.nonce = 0;
+    this.commits = new Map();
+    this.branches = new Map([["main", null]]);
+    this.tags = new Map();
+    this.HEAD = {type:"branch", target:"main"};
+    this.reflog = [];
+    this.pending = null;
+  }
+  get tip() { return this.HEAD.type === "branch" ? this.branches.get(this.HEAD.target) : this.HEAD.target; }
+  get line() { return this.HEAD.type === "branch" ? this.HEAD.target : this.commits.get(this.tip)?.line || "detached"; }
+  ready() { if (this.pending) throw Error("Resolve the current merge before editing history."); }
+  mint(message, files, parents, line, kind, extra = {}) {
+    const timestamp = iso(this.clock += 60000);
+    let sha;
+    do { sha = fnv1a(JSON.stringify([parents, message, timestamp, ++this.nonce])).slice(0, 7); }
+    while (this.commits.has(sha));
+    this.commits.set(sha, {sha, parents, author:"Metro Operator", timestamp, message, files:structuredClone(files), line, kind, ...extra});
+    return sha;
+  }
+  log(action, fromSha, toSha) { this.reflog.push({action, fromSha, toSha, ts:iso(this.clock)}); }
+  move(sha, action) {
+    const before = this.tip;
+    if (this.HEAD.type === "branch") this.branches.set(this.HEAD.target, sha);
+    else this.HEAD.target = sha;
+    this.log(action, before, sha);
+    this.mark();
+    return sha;
+  }
+  commit(message, filesChanged = [file("README.md")]) {
+    this.ready();
+    if (!message?.trim()) throw Error("Enter a commit message.");
+    return this.move(this.mint(message.trim(), filesChanged, this.tip ? [this.tip] : [], this.line, "commit"), "commit");
+  }
+  branch(name) {
+    this.ready();
+    if (!this.tip) throw Error("Create a commit before creating a branch.");
+    if (!/^[\w][\w./-]{0,79}$/.test(name || "") || /\.\.|\/\/|\/$|\.lock(?:\/|$)/.test(name) || this.branches.has(name)) throw Error("Choose a new, valid branch name.");
+    this.branches.set(name, this.tip);
+    this.log("branch " + name, this.tip, this.tip);
+  }
+  resolve(ref) {
+    if (ref === "HEAD") {
+      if (this.tip) return this.tip;
+      throw Error("HEAD has no commit yet.");
+    }
+    const relative = /^(.*?)(?:~(\d*)|\^(\d*))$/.exec(ref);
+    if (relative) {
+      let sha = this.resolve(relative[1] || "HEAD");
+      const parent = i => {
+        const next = this.commits.get(sha)?.parents[i];
+        if (!next || !this.commits.has(next)) throw Error("That parent is outside the history window.");
+        return next;
+      };
+      if (relative[3] !== undefined) {
+        const n = Number(relative[3] || 1);
+        return n ? parent(n-1) : sha;
+      }
+      for (let i=0; i<Number(relative[2] || 1); i++) sha = parent(0);
+      return sha;
+    }
+    const sha = this.branches.get(ref) || this.tags.get(ref) || ref;
+    if (this.commits.has(sha)) return sha;
+    const matches = /^[a-f\d]{4,}$/i.test(sha || "") ? [...this.commits.keys()].filter(key => key.startsWith(sha.toLowerCase())) : [];
+    if (matches.length === 1) return matches[0];
+    throw Error(matches.length ? "Ambiguous SHA. Enter more digits." : "Unknown ref: " + (ref || "empty ref"));
+  }
+  switch(target) {
+    this.ready();
+    const before = this.tip;
+    this.HEAD = this.branches.has(target) ? {type:"branch", target} : {type:"detached", target:this.resolve(target)};
+    this.log("switch " + target, before, this.tip);
+    this.mark();
+    return this.tip;
+  }
+  checkout(target) { return this.switch(target); }
+  ancestry(refs) {
+    const seen = new Set(), stack = [...refs];
+    while (stack.length) {
+      const sha = stack.pop();
+      if (!sha || seen.has(sha)) continue;
+      seen.add(sha);
+      for (const parent of this.commits.get(sha)?.parents || []) stack.push(parent);
+    }
+    return seen;
+  }
+  mark() {
+    const live = this.ancestry([...this.branches.values(), ...this.tags.values(), this.tip]);
+    for (const commit of this.commits.values()) commit.orphan = !live.has(commit.sha);
+  }
+  changes(shas) {
+    const result = new Map();
+    for (const sha of shas) {
+      for (const item of this.commits.get(sha)?.files || []) {
+        const total = result.get(item.path) || file(item.path,0,0);
+        total.add += item.add; total.del += item.del;
+        result.set(item.path,total);
+      }
+    }
+    return result;
+  }
+  merge(sourceBranch) {
+    this.ready();
+    const source = this.resolve(sourceBranch), target = this.tip;
+    if (!target) { this.move(source,"merge fast-forward"); return "fast-forward"; }
+    const ours = this.ancestry([target]), theirs = this.ancestry([source]);
+    if (ours.has(source)) return "already up to date";
+    if (theirs.has(target)) { this.move(source,"merge fast-forward"); return "fast-forward"; }
+    const left = this.changes([...ours].filter(sha => !theirs.has(sha)));
+    const right = this.changes([...theirs].filter(sha => !ours.has(sha)));
+    const overlaps = [...right.keys()].filter(path => left.has(path));
+    this.pending = {target,source,sourceBranch,left:[...left.values()],right:[...right.values()],overlaps};
+    if (overlaps.length) return "conflict";
+    this.resolveMerge("both");
+    return "3-way merge";
+  }
+  resolveMerge(choice) {
+    const p = this.pending;
+    if (!p || !["main","feature","both"].includes(choice)) throw Error("Choose a merge resolution.");
+    const edits = p.right.flatMap(item => {
+      if (!p.overlaps.includes(item.path)) return [item];
+      if (choice === "main") return [file(item.path,0,0)];
+      return [choice === "both" ? {...item, conflict:true} : item];
+    });
+    const sha = this.mint("Merge " + p.sourceBranch, edits, [p.target,p.source], this.line, "merge",
+      {resolution:p.overlaps.length ? choice : null});
+    this.pending = null;
+    return this.move(sha,"merge " + p.sourceBranch);
+  }
+  rebase(ontoBranch) {
+    this.ready();
+    const onto = this.resolve(ontoBranch), before = this.tip;
+    if (before === onto || this.ancestry([before]).has(onto) && !this.ancestry([onto]).has(before)) return before;
+    const upstream = this.ancestry([onto]), current = this.ancestry([before]);
+    const unique = topological(this).filter(c => current.has(c.sha) && !upstream.has(c.sha) && c.parents.length < 2);
+    let tip = onto;
+    for (const c of unique) tip = this.mint(c.message,c.files,[tip],this.line,"rebase",{rewrittenFrom:c.sha,author:c.author});
+    return this.move(tip,"rebase " + ontoBranch);
+  }
+  revert(ref) {
+    this.ready();
+    const target = this.commits.get(this.resolve(ref));
+    if (!this.tip) throw Error("Create a commit before reverting.");
+    const edits = target.files.map(({path,add,del}) => file(path,del,add));
+    const sha = this.mint("Revert “" + target.message + "”",edits,[this.tip],this.line,"revert",{reverted:target.sha});
+    return this.move(sha,"revert " + short(target.sha));
+  }
+  reset(ref, mode = "hard") {
+    this.ready();
+    if (!["hard","mixed","soft"].includes(mode)) throw Error("Supported reset modes: hard, mixed and soft.");
+    return this.move(this.resolve(ref),"reset --" + mode);
+  }
+}
+function topological(vm) {
+  const nodes = [...vm.commits.values()], rank = new Map(), children = new Map();
+  for (const c of nodes) {
+    const available = c.parents.filter(p => vm.commits.has(p));
+    rank.set(c.sha,available.length);
+    for (const p of available) {
+      if (!children.has(p)) children.set(p,[]);
+      children.get(p).push(c);
+    }
+  }
+  const queue = nodes.filter(c => !rank.get(c.sha)), ordered = [];
+  const cmp = (a,b) => a.timestamp.localeCompare(b.timestamp) || a.sha.localeCompare(b.sha);
+  while (queue.length) {
+    queue.sort(cmp);
+    const node = queue.shift();
+    ordered.push(node);
+    for (const child of children.get(node.sha) || []) {
+      rank.set(child.sha,rank.get(child.sha)-1);
+      if (!rank.get(child.sha)) queue.push(child);
+    }
+  }
+  if (ordered.length !== nodes.length) throw Error("The imported history contains a cycle.");
+  return ordered;
+}
+const PAYMENT = "src/payment.ts";
+const README = "README.md";
+const lessons = [
+  ["Snapshots, Not Diffs","A commit identifies a snapshot and points to its parent. The inspector shows the changes Git can calculate between the two."],
+  ["Branches Are Sticky Notes","A branch is a name pointing to one commit. A new commit advances only the checked-out branch."],
+  ["HEAD & Detached Time-Travel","Check out an older station by SHA. Commits made there can be rescued by creating a branch before leaving."],
+  ["Fast-Forward vs. 3-Way Merge","An ancestor can move straight to its descendant. Diverged lines need a merge commit with two parents."],
+  ["Rebase vs. Merge","Replay feature commits on a newer base. New parent links produce new SHAs. Enable Ghosts to compare the original stations."],
+  ["Safe Undo","Revert records inverse changes in a new commit. Reset moves a pointer. A bypassed commit becomes a ghost when no ref can reach it."],
+  ["Merge Conflict Untangler","Both branches changed src/payment.ts. Choose which side to keep at the red junction, then inspect the new two-parent station."]
+];
+function lessonVM(index) {
+  const v = new GitVM("Learning Network", Date.UTC(2026,0,6,9));
+  v.commit("Initialize project", [file(README,24,0)]);
+  v.commit("Add project configuration", [file("package.json",18,0)]);
+  v.tags.set("v0.1.0",v.tip);
+  if (index === 3) {
+    v.branch("develop"); v.branch("feature/timetable"); v.switch("develop");
+    v.commit("Document the transfer API",[file("docs/api.md",31,0)]);
+    v.switch("feature/timetable");
+    v.commit("Add weekday timetable",[file("src/timetable.ts",44,0)]);
+    v.switch("main");
+    return v;
+  }
+  if (index >= 4 && index !== 5) {
+    const branch = index === 6 ? "feature/checkout" : "feature/timetable";
+    v.branch(branch); v.switch(branch);
+    v.commit(index === 6 ? "Apply voucher before fees" : "Add timetable cache",[file(index === 6 ? PAYMENT : "src/cache.ts",29,8)]);
+    if (index === 4) v.commit("Invalidate stale timetables",[file("src/cache.ts",18,4)]);
+    v.switch("main");
+    v.commit(index === 6 ? "Validate charge before applying discounts" : "Ship config schema",[file(index === 6 ? PAYMENT : "src/schema.ts",22,10)]);
+    if (index === 4) v.switch(branch);
+    return v;
+  }
+  if (index === 5) {
+    v.commit("Add the route editor",[file("src/editor.ts",49,3)]);
+    v.commit("Remove the validation guard",[file("src/editor.ts",2,18)]);
+    return v;
+  }
+  v.branch("develop"); v.switch("develop");
+  v.commit("Sketch the route parser",[file("src/routes.ts",36,0)]);
+  v.branch("feature/timetable"); v.switch("feature/timetable");
+  v.commit("Build weekday timetable",[file("src/timetable.ts",53,0)]);
+  v.switch("develop"); v.commit("Validate route IDs",[file("src/routes.ts",12,3)]);
+  v.switch("main"); v.commit("Add test runner",[file("test/setup.ts",18,0)]);
+  v.merge("develop");
+  v.commit("Publish preview",[file("docs/preview.md",24,1)]);
+  v.tags.set("v0.2.0",v.tip);
+  return v;
+}
+function flagship() {
+  const v = new GitVM("AstraCore Engine", Date.UTC(2025,8,17,8));
+  const groups = [
+    ["main","core",["Bootstrap the engine","Configure target triples","Add deterministic allocator","Record frame timings","Document the embedding API"]],
+    ["develop","scene",["Introduce scene handles","Stream asset descriptors","Pool transform buffers","Test scene serialization","Add hierarchy traversal"]],
+    ["feature/shader-pipeline","render",["Lex shader directives","Lower material graphs","Cache pipeline descriptors","Submit compute passes","Validate uniform alignment","Add shader diagnostics","Compile Metal variants","Record pipeline warmup"]],
+    ["develop","scene",["Fix invalid entity lookup","Snapshot transform state","Refactor camera frustum"]],
+    ["feature/netcode","net",["Frame packets","Track peer time drift","Add delta snapshots","Tune retransmit timers","Add prediction rollback","Test packet reordering","Track packet loss"]],
+    ["main","core",["Publish engine SDK","Profile scene load"]],
+    ["hotfix/memory-leak","memory",["Trace renderer ownership","Release orphan command buffers","Test teardown on resize"]],
+    ["main","core",["Publish hotfix notes"]]
+  ];
+  const authors = ["Mira Chen","Samir Haddad","Inez Patel","Noah Sato"];
+  let n = 0;
+  const add = (message,area) => {
+    const path = "src/" + area + "/" + ["runtime","pipeline","registry"][n % 3] + ".cpp";
+    const files = [file(path,10+(n*31)%90,(n*11)%24)];
+    if (n%2===0) files.push(file("tests/integration.cpp",7+n%24,n%5));
+    if (n%4===0) files.push(file("include/engine/config.hpp",5+n%17,n%6));
+    const sha = v.commit(message,files);
+    v.commits.get(sha).author = authors[n++%authors.length];
+  };
+  const integrate = branch => {
+    if (v.merge(branch) === "conflict") v.resolveMerge("both");
+  };
+  for (const [branch, area, messages] of groups) {
+    if (!v.branches.has(branch)) v.branch(branch);
+    v.switch(branch);
+    messages.forEach(message => add(message,area));
+    if (branch === "main" && n === 5) v.tags.set("v0.9-beta",v.tip);
+    if (branch === "develop" && n === 21) integrate("feature/shader-pipeline");
+    if (branch === "feature/netcode") {
+      v.switch("develop"); add("Add fixed-step event bus","scene"); integrate(branch);
+      v.switch("main"); add("Document supported runtimes","core"); integrate("develop");
+      v.tags.set("v1.0.0",v.tip);
+    }
+    if (branch === "hotfix/memory-leak") {
+      v.switch("main"); add("Add binary provenance","core"); integrate(branch);
+    }
+  }
+  const tail = ["Check SDK headers","Tune continuous integration","Ship engine 1.1","Document migration steps","Record benchmark baselines","Add renderer compatibility note","Publish sample assets"];
+  for (const message of tail) {
+    if (v.commits.size === 45) break;
+    add(message,"core");
+  }
+  v.tags.set("v1.1.0",v.tip);
+  return v;
+}
+function ancestryLines(v, order) {
+  const assignment = new Map();
+  const refs = [...v.branches.keys()];
+  refs.sort((a,b) => Number(b === "main") - Number(a === "main") || Number(b === "develop") - Number(a === "develop") || a.localeCompare(b));
+  const queue = refs.map(line => [v.branches.get(line),line]);
+  for (const c of order) {
+    if (c.parents.length > 1) {
+      c.parents.slice(1).forEach((p,i) => queue.push([p,"feature/transfer-" + short(c.sha) + "-" + i]));
+    }
+  }
+  for (const [start, line] of queue) {
+    let sha = start;
+    while (v.commits.has(sha) && !assignment.has(sha)) {
+      assignment.set(sha,line);
+      sha = v.commits.get(sha).parents[0];
+    }
+  }
+  order.forEach(c => { if (!c.line) c.line = assignment.get(c.sha) || "history"; });
+}
+function layout(v) {
+  const order = topological(v);
+  ancestryLines(v,order);
+  const trunk = v.branches.has("main") ? "main" : v.branches.has("master") ? "master" : v.branches.keys().next().value || "main";
+  const positions = new Map(), activeLanes = [trunk], holdUntil = new Map(), last = new Map();
+  order.forEach((c,i) => { positions.set(c.sha,i); });
+  order.forEach((c,i) => {
+    last.set(c.line,i);
+    for(const root of c.parents) {
+      const parent = v.commits.get(root);
+      if (parent?.line !== c.line && parent) holdUntil.set(parent.sha,i);
+    }
+  });
+  const laneEnd = new Map();
+  for (const [parent,i] of holdUntil) {
+    const line = v.commits.get(parent).line;
+    laneEnd.set(line,Math.max(laneEnd.get(line) ?? -1,i));
+  }
+  const target = new Map();
+  order.forEach((c,i) => {
+    for (let lane=1; lane<activeLanes.length; lane++) {
+      const line = activeLanes[lane];
+      if (line && i > Math.max(last.get(line),laneEnd.get(line) ?? -1)) activeLanes[lane] = null;
+    }
+    let lane = activeLanes.indexOf(c.line);
+    if (lane < 0) {
+      lane = activeLanes.indexOf(null);
+      if (lane < 0) lane = activeLanes.length;
+      activeLanes[lane] = c.line;
+    }
+    target.set(c.sha,{x:positions.get(c.sha)*118,y:lane*68,c,i});
+  });
+  if (v.pending) {
+    target.set("junction",{x:order.length*118,y:target.get(v.pending.target)?.y || 0,
+      i:order.length,c:{sha:"junction",parents:[v.pending.target,v.pending.source],line:"conflict",message:"Resolve merge conflict"}});
+  }
+  return {target,order};
+}
+
+const importCommand = 'git log --all --parents --date=iso --numstat --format="COMMIT|%H|%P|%an|%ad|%D|%s" -n 120';
+const validSha = value => typeof value === "string" && /^(?:[a-f\d]{7}|[a-f\d]{40}|[a-f\d]{64})$/i.test(value);
+function imported(name, commits, branches, tags, main) {
+  const vm = new GitVM(name);
+  vm.commits = new Map(commits.map(c => [c.sha,c]));
+  vm.branches = new Map(branches.filter(([,sha]) => vm.commits.has(sha)));
+  vm.tags = new Map(tags.filter(([,sha]) => vm.commits.has(sha)));
+  const order = topological(vm);
+  if (!order.length) throw Error("No commits found in the selected history.");
+  const branch = vm.branches.has(main) ? main : vm.branches.keys().next().value;
+  if (branch) vm.HEAD.target = branch;
+  else vm.HEAD = {type:"detached",target:order.at(-1).sha};
+  vm.clock = Math.max(vm.clock, ...order.map(c => Date.parse(c.timestamp)).filter(Number.isFinite));
+  ancestryLines(vm,order);
+  return vm;
+}
+function parseLog(value) {
+  const commits = [], branches = [], tags = [];
+  let current, head, detached;
+  for (const line of value.split(/\r?\n/)) {
+    if (line.startsWith("COMMIT|")) {
+      const [,sha,parents,author,date,refs,...subject] = line.split("|");
+      if (!validSha(sha) || !Number.isFinite(Date.parse(date)) || !subject.length) throw Error("Check the pasted log header and date.");
+      const links = parents.trim().split(/\s+/).filter(Boolean);
+      if (links.some(p => !validSha(p))) throw Error("Invalid parent SHA in pasted log.");
+      current = {sha,parents:links,author,timestamp:iso(Date.parse(date)),message:subject.join("|"),files:[]};
+      commits.push(current);
+      for (let ref of refs.split(", ").filter(Boolean)) {
+        if (ref === "HEAD") { detached = sha; continue; }
+        if (ref.startsWith("HEAD -> ")) { ref = ref.slice(8); head = ref; }
+        if (ref.startsWith("tag: ")) tags.push([ref.slice(5),sha]);
+        else if (!ref.includes(" -> ")) branches.push([ref,sha]);
+      }
+    } else {
+      const match = /^(\d+|-)\t(\d+|-)\t(.+)$/.exec(line);
+      if (current && match) current.files.push({...file(match[3],Number(match[1])||0,Number(match[2])||0),binary:match[1]==="-"});
+    }
+  }
+  if (commits.length > 120) throw Error("Paste up to 120 commits at a time.");
+  const vm = imported("Local Repository",commits,branches,tags,head || "main");
+  if (detached && vm.commits.has(detached)) vm.HEAD = {type:"detached",target:detached};
+  return vm;
+}
+function repoPath(value) {
+  let path = value.trim();
+  if (/^https?:\/\//i.test(path)) {
+    const url = new URL(path);
+    if (url.hostname !== "github.com") throw Error("Enter a github.com URL.");
+    path = url.pathname.replace(/^\/|\/$/g,"").split("/").slice(0,2).join("/");
+  }
+  path = path.replace(/\.git$/,"");
+  if (!/^[\w.-]+\/[\w.-]+$/.test(path) || path.split("/").some(x => /^\.{1,2}$/.test(x))) throw Error("Enter a GitHub owner/repository.");
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+const memoryCache = new Map();
+async function github(path,signal) {
+  const url = "https://api.github.com/repos/" + path, key = "gitmetro:" + url;
+  if (memoryCache.has(key)) return memoryCache.get(key);
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (raw) {
+      const cache = JSON.parse(raw);
+      if (Date.now()-cache.ts < 15*60000) return cache.data;
+    }
+  } catch {}
+  const response = await fetch(url,{signal,headers:{Accept:"application/vnd.github+json"}});
+  if (!response.ok) throw Error(response.status === 403 || response.status === 429 ? "GitHub access or rate limit reached." :
+    response.status === 404 ? "GitHub could not find a public repository at this address." : "GitHub returned HTTP " + response.status + ".");
+  const data = await response.json();
+  memoryCache.set(key,data);
+  try { sessionStorage.setItem(key,JSON.stringify({ts:Date.now(),data})); } catch {}
+  return data;
+}
+async function fetchRepo(path,signal) {
+  const [repo,branches,tags] = await Promise.all([
+    github(path,signal),github(path+"/branches?per_page=100",signal),github(path+"/tags?per_page=100",signal)
+  ]);
+  const refs = branches.map(ref=>[ref.name,ref.commit.sha]);
+  const releases = tags.map(ref=>[ref.name,ref.commit.sha]);
+  const primary = refs.find(([name])=>name===repo.default_branch)?.[1];
+  const tips = [...new Set([primary,...refs.map(r=>r[1]),...releases.map(r=>r[1])].filter(Boolean))];
+  const commits = new Map(), limit = 120;
+  const detail = Math.min(10,tips.length);
+  const batches = await Promise.all(tips.slice(0,detail).map((sha,i) =>
+    github(path+"/commits?per_page="+(i===0 ? 100 : 24)+"&sha="+sha,signal)
+  ));
+  for (let offset=0; offset<100 && commits.size<limit; offset++) {
+    for (const batch of batches) {
+      const c = batch[offset];
+      if (!c || commits.size===limit) continue;
+      commits.set(c.sha,{sha:c.sha,parents:c.parents.map(p=>p.sha),author:c.commit.author?.name || "Unknown author",
+        timestamp:c.commit.author?.date || c.commit.committer?.date || iso(0),
+        message:c.commit.message,files:[],remote:path});
+    }
+  }
+  return imported(repo.full_name,[...commits.values()],refs,releases,repo.default_branch);
+}
+function encode(vm) {
+  const state = {version:1,name:vm.name,commits:[...vm.commits.values()],branches:[...vm.branches],
+    tags:[...vm.tags],HEAD:vm.HEAD,reflog:vm.reflog,pending:vm.pending,nonce:vm.nonce,clock:vm.clock};
+  const bytes = new TextEncoder().encode(JSON.stringify(state));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decode(encoded) {
+  if (encoded.length > 4000000) throw Error("Scenario URL is too large.");
+  const raw = atob(encoded.replace(/-/g,"+").replace(/_/g,"/"));
+  const state = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,x=>x.charCodeAt(0))));
+  const list = state.commits;
+  if (state.version !== 1 || !Array.isArray(list) || list.length > 5000 ||
+      typeof state.name !== "string" ||
+      !list.every(c=>validSha(c.sha) && Array.isArray(c.parents) && c.parents.every(validSha) &&
+        [c.author,c.message,c.timestamp].every(x=>typeof x==="string") && Number.isFinite(Date.parse(c.timestamp)) &&
+        (c.line === undefined || typeof c.line === "string") && Array.isArray(c.files) &&
+        c.files.every(f=>typeof f.path==="string" && Number.isFinite(f.add) && f.add>=0 && Number.isFinite(f.del) && f.del>=0))) {
+    throw Error("Invalid scenario URL.");
+  }
+  const v = imported(state.name,list,state.branches,state.tags,state.HEAD?.target);
+  if (state.HEAD?.type === "detached" && v.commits.has(state.HEAD.target)) v.HEAD = state.HEAD;
+  v.clock = Math.max(v.clock,Number.isFinite(state.clock)?state.clock:0);
+  v.nonce = Number.isSafeInteger(state.nonce)?state.nonce:0;
+  if (Array.isArray(state.reflog)) v.reflog = state.reflog.filter(entry=>entry && typeof entry.action==="string");
+  const p = state.pending;
+  if (p && v.commits.has(p.target) && v.commits.has(p.source) && v.tip === p.target) {
+    if (v.merge(p.source) === "conflict") v.pending.sourceBranch = String(p.sourceBranch);
+  }
+  v.mark();
+  return v;
+}
+let vm = lessonVM(0), chapter = 0, mode = "learn", selected = null, ghost = false, thermal = false;
+let graph, step = 0, hotspots = [], focusFile = "", frame = 0, lastFrame = 0, playing = null;
+let metrics = {w:1,h:1,dpr:1}, miniBox, skin, loadRequest, toastTimer;
+let detailRequest;
+const sprites = new Map(), pointers = new Map();
+const cam = {panX:0,panY:0,zoom:1}, goal = {...cam}, camVelocity = {};
+const canvas = $("track"), ctx = canvas.getContext("2d"), mini = $("mini"), mctx = mini.getContext("2d");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const light = () => document.documentElement.dataset.theme === "vignelli";
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const worldToScreen = (x,y) => ({x:x*cam.zoom+cam.panX,y:y*cam.zoom+cam.panY});
+const screenToWorld = (x,y) => ({x:(x-cam.panX)/cam.zoom,y:(y-cam.panY)/cam.zoom});
+function readSkin() {
+  skin = Object.fromEntries(["bg-canvas","station-fill","chip","text-primary","text-muted","border-hairline"].map(k=>[k,css("--"+k)]));
+}
+function resizeCanvas(node) {
+  const {width:w,height:h} = node.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(1,Math.round(w*dpr)), height = Math.max(1,Math.round(h*dpr));
+  if (node.width !== width) node.width = width;
+  if (node.height !== height) node.height = height;
+  return {w,h,dpr};
+}
+function wake() { if (!frame) { lastFrame = 0; frame = requestAnimationFrame(draw); } }
+function spring(value,target,velocity,dt) {
+  const w = 20, gap = value-target, m = velocity+w*gap, e = Math.exp(-w*dt);
+  const current = target+(gap+m*dt)*e, speed = (velocity-w*m*dt)*e;
+  return reduced.matches || (Math.abs(speed)<.01 && Math.abs(target-current)<.01) ? [target,0] : [current,speed];
+}
+function advance(object, target, velocity, keys, dt) {
+  let moving = false;
+  for (const k of keys) {
+    [object[k],velocity[k]] = spring(object[k],target[k],velocity[k] || 0,dt);
+    moving = moving || object[k] !== target[k];
+  }
+  return moving;
+}
+function visible(data) { return !!data && (data.i < step && (!data.c.orphan || ghost) || data.c.sha === "junction" && step === graph.order.length); }
+function pointerRefs() {
+  const refs = [];
+  const add = (name,sha,type) => {
+    const spot = graph.target.get(sha);
+    if (spot && visible(spot)) refs.push({name,sha,type,spot});
+  };
+  if (step === graph.order.length) {
+    for (const [name,sha] of vm.branches) add(name,sha,"branch");
+    add(vm.HEAD.type === "detached" ? "HEAD · detached" : "HEAD",vm.tip,"head");
+  } else if (step) {
+    const tips = new Map();
+    for (const commit of graph.order.slice(0,step)) {
+      if (vm.branches.has(commit.line) && (!commit.orphan || ghost)) tips.set(commit.line,commit.sha);
+    }
+    for (const [name,sha] of tips) add(name,sha,"branch");
+    add("HEAD · playback",graph.order[step-1].sha,"head");
+  }
+  for (const [name,sha] of vm.tags) add(name,sha,"tag");
+  return refs;
+}
+function sync(follow = false) {
+  graph = layout(vm);
+  step = graph.order.length;
+  for (const [sha,spot] of graph.target) {
+    if (sprites.has(sha)) continue;
+    const origin = sprites.get(spot.c.rewrittenFrom) || sprites.get(spot.c.parents[0]);
+    sprites.set(sha,{x:origin?.x ?? spot.x,y:origin?.y ?? spot.y,scale:0,alpha:0,velocity:{}});
+  }
+  for (const sha of sprites.keys()) if (!graph.target.has(sha)) sprites.delete(sha);
+  refreshUI();
+  if (follow && vm.tip) ensureInView(vm.tip);
+  wake();
+}
+function bounds(onlyVisible = true) {
+  let x0=0,x1=118,y0=0,y1=68;
+  for (const spot of graph.target.values()) {
+    if (onlyVisible && !visible(spot)) continue;
+    x0=Math.min(x0,spot.x); x1=Math.max(x1,spot.x); y0=Math.min(y0,spot.y); y1=Math.max(y1,spot.y);
+  }
+  return {x0,x1,y0,y1};
+}
+function setCamera(x,y,zoom,instant) {
+  Object.assign(goal,{panX:x,panY:y,zoom});
+  if (instant) { Object.assign(cam,goal); for (const k in camVelocity) camVelocity[k]=0; }
+  wake();
+}
+function fit(instant = false) {
+  const {w,h} = metrics, b = bounds();
+  const padX = Math.min(w*.21,165), top = Math.min(205,h*.38), bottom = Math.min(142,h*.28);
+  const z = clamp(Math.min((w-2*padX)/(b.x1-b.x0),(h-top-bottom)/(b.y1-b.y0),1.16),.025,3);
+  setCamera(w/2-(b.x0+b.x1)*z/2,(top+h-bottom)/2-(b.y0+b.y1)*z/2,z,instant);
+}
+function fly(sha) {
+  const spot = graph.target.get(sha);
+  if (!spot) return;
+  const z = Math.max(cam.zoom, .85);
+  const right = metrics.w > 680 && !$("inspector").hidden ? 330 : 0;
+  const x = right ? (metrics.w-right)*.55 : metrics.w*.42;
+  setCamera(x-spot.x*z,metrics.h*.49-spot.y*z,z,false);
+}
+function ensureInView(sha) {
+  const spot = graph.target.get(sha);
+  if (!spot) return;
+  const p = worldToScreen(spot.x,spot.y);
+  if (p.x < 40 || p.x > metrics.w-75 || p.y < 115 || p.y > metrics.h-90) fly(sha);
+}
+function route(ctx,a,b) {
+  ctx.beginPath(); ctx.moveTo(a.x,a.y);
+  const dy = b.y-a.y, dx = b.x-a.x;
+  if (Math.abs(dy)>.05 && Math.abs(dx)>.05) {
+    const mid = (a.x+b.x)/2;
+    const half = Math.min(Math.abs(dy)/2,Math.abs(dx)*.38)*Math.sign(dx);
+    const p = {x:mid-half,y:a.y}, q = {x:mid+half,y:b.y};
+    const r = Math.min(18,Math.abs(dx)/7,Math.abs(dy)/4);
+    ctx.arcTo(p.x,p.y,q.x,q.y,r);
+    ctx.arcTo(q.x,q.y,b.x,b.y,r);
+  }
+  ctx.lineTo(b.x,b.y);
+}
+function ring(ctx,x,y,r,fill,stroke,width) {
+  ctx.beginPath(); ctx.arc(x,y,Math.max(.01,r),0,Math.PI*2);
+  if (fill) {ctx.fillStyle=fill;ctx.fill();}
+  if (stroke) {ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+}
+function paintNetwork(g, drawn, positions, drawTime, miniMap = false) {
+  g.lineCap="round";g.lineJoin="round";
+  const edges = [];
+  for (const {c} of drawn) {
+    const b = positions.get(c.sha);
+    for (const [i,parent] of c.parents.entries()) {
+      const parentDot = positions.get(parent);
+      if (parentDot && (parentDot.alpha || 0) < .025) continue;
+      if (!parentDot && graph.target.has(parent)) continue;
+      edges.push({b,a:parentDot || {x:b.x-44,y:b.y,alpha:b.alpha},dashed:!parentDot,
+        line:c.sha==="junction" ? "conflict" : i===0 && (c.line !== "main" || !parentDot) ? c.line : vm.commits.get(parent)?.line || c.line});
+    }
+  }
+  for (const {a,b,dashed,line} of edges) {
+    g.globalAlpha=Math.min(a.alpha,b.alpha)*(dashed ? .63 : 1);
+    route(g,a,b);
+    if (!miniMap) {
+      g.strokeStyle=skin["bg-canvas"];g.lineWidth=10;g.stroke();
+    }
+    g.strokeStyle=color(line);g.lineWidth=miniMap?12:5;
+    if (dashed) g.setLineDash([4,5]);
+    g.stroke();
+    if (dashed) g.setLineDash([]);
+  }
+  const tagged = new Set(vm.tags.values());
+  for (const {c} of drawn) {
+    const p = positions.get(c.sha), tone = color(c.line), scale = p.scale, {x,y} = p;
+    const matched = c.files?.some(f=>f.path===focusFile);
+    g.globalAlpha=p.alpha*(thermal && focusFile && !matched && c.sha!=="junction" ? .42 : 1);
+    if (miniMap) {ring(g,x,y,c.parents.length>1?14:10,tone);continue;}
+    const heat = thermal && Math.max(0,...(c.files || []).map(f=>hotspots.find(item=>item.path===f.path)?.n || 0));
+    if (heat || matched) {
+      const opacity = matched ? .85 : .25 + heat/(hotspots[0]?.n || 1)*.35;
+      const hue = heat/(hotspots[0]?.n || 1) > .65 ? palette.conflict : palette.hotfix;
+      ring(g,x,y,(matched?21:17)*scale,null,hue,opacity*4);
+    }
+    if (c.sha==="junction") {
+      const offset = reduced.matches ? 2 : (Math.sin(drawTime/270)+1)*4;
+      ring(g,x,y,(23+offset)*scale,null,tone,1.1);
+      ring(g,x,y,(16+offset/2)*scale,null,tone,1.6);
+    }
+    if (selected === c.sha) ring(g,x,y,15*scale,null,skin["text-primary"],1.5);
+    if (tagged.has(c.sha)) {
+      g.save();g.translate(x,y);g.scale(scale,scale);g.rotate(Math.PI/4);
+      g.fillStyle=skin["station-fill"];g.strokeStyle=tone;g.lineWidth=3.5;
+      g.fillRect(-7,-7,14,14);g.strokeRect(-7,-7,14,14);g.restore();
+    } else {
+      ring(g,x,y,(c.parents.length>1?11:8)*scale,skin["station-fill"],tone,3.5);
+      if (c.parents.length>1) ring(g,x,y,3.4*scale,tone);
+    }
+  }
+  g.globalAlpha=1;
+}
+const subject = c => c.message.split("\n")[0];
+function trimText(g,text,width) {
+  if (g.measureText(text).width <= width) return text;
+  const chars = Array.from(text);
+  let lo = 0, hi = chars.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo+hi)/2);
+    if (g.measureText(chars.slice(0,mid).join("")+"…").width <= width) lo=mid;
+    else hi=mid-1;
+  }
+  return chars.slice(0,lo).join("")+"…";
+}
+function labels(g, drawn, refs, transform, w, h, minY=0, positions=sprites, poster=false) {
+  const occupied = [];
+  const intersects = r => occupied.some(q=>r.x<q.x+q.w+4 && r.x+r.w+4>q.x && r.y<q.y+q.h+3 && r.y+r.h+3>q.y);
+  const pill = (s,tone,anchor,above,alpha,required,bottomGap=0) => {
+    if (anchor.x < -2 || anchor.x > w+2 || anchor.y < minY-16 || anchor.y > h+14) return;
+    const text=trimText(g,s,required?173:108);
+    const r={x:0,y:0,w:g.measureText(text).width+14,h:required?19:17};
+    r.x=clamp(anchor.x-r.w/2,3,Math.max(3,w-r.w-3));r.y=anchor.y+(above?-35:19);
+    while (intersects(r)) r.y += above ? -22 : 21;
+    if (required && r.y<minY) {
+      r.y=anchor.y+19;
+      while(intersects(r)) r.y+=22;
+    }
+    if(r.y<minY || r.y+r.h>h-bottomGap) return;
+    occupied.push(r);
+    const labelX=clamp(anchor.x,r.x+4,r.x+r.w-4), labelY=r.y<anchor.y?r.y+r.h:r.y;
+    g.globalAlpha=alpha;
+    g.beginPath();g.moveTo(anchor.x,anchor.y+(labelY<anchor.y?-9:9));g.lineTo(labelX,labelY);
+    g.strokeStyle=tone;g.lineWidth=1;g.stroke();
+    g.beginPath();g.roundRect(r.x,r.y,r.w,r.h,4);
+    g.fillStyle=skin["chip"];g.fill();g.strokeStyle=tone;g.stroke();
+    g.fillStyle=skin["text-primary"];g.textBaseline="middle";g.fillText(text,r.x+7,r.y+r.h/2+.25);
+    g.globalAlpha=1;
+  };
+  g.font='10px "SF Mono", Consolas, monospace';
+  for (const ref of refs) pill(ref.name,ref.type==="branch"?color(ref.name):ref.type==="tag"?palette.hotfix:skin["text-primary"],
+    transform(ref.visual || positions.get(ref.sha)),true,1,true);
+  if (cam.zoom<.54 && minY && !poster) return;
+  g.font="10px Inter, system-ui, sans-serif";
+  drawn.forEach(({c,i})=>{
+    const p=positions.get(c.sha);
+    if (p.alpha>.15 || c.orphan) pill(c.sha==="junction"?c.message:subject(c),c.orphan?skin["text-muted"]:color(c.line),
+      transform(p),i%3===1,p.alpha*.84,false,minY?59:0);
+  });
+}
+function renderMini(drawn) {
+  const {w,h,dpr}=resizeCanvas(mini), b=bounds();
+  if (!w || !h) return;
+  const z=Math.min((w-14)/(b.x1-b.x0),(h-14)/(b.y1-b.y0));
+  const x=(w-(b.x1+b.x0)*z)/2,y=(h-(b.y1+b.y0)*z)/2;
+  miniBox={x,y,z};
+  mctx.setTransform(dpr,0,0,dpr,0,0);mctx.clearRect(0,0,w,h);mctx.save();
+  mctx.translate(x,y);mctx.scale(z,z);paintNetwork(mctx,drawn,sprites,0,true);mctx.restore();
+  const a=screenToWorld(0,0), btm=screenToWorld(metrics.w,metrics.h);
+  const left=clamp(x+a.x*z,1,w-1), right=clamp(x+btm.x*z,1,w-1);
+  const top=clamp(y+a.y*z,1,h-1), bottom=clamp(y+btm.y*z,1,h-1);
+  mctx.fillStyle=light()?"#11131512":"#ffffff13";mctx.strokeStyle=skin["text-muted"];
+  mctx.fillRect(left,top,right-left,bottom-top);mctx.strokeRect(left,top,right-left,bottom-top);
+}
+function draw(time) {
+  frame=0;
+  const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):1/60;
+  lastFrame=time;
+  let moving=advance(cam,goal,camVelocity,["panX","panY","zoom"],dt);
+  const drawn=[];
+  for (const [sha,spot] of graph.target) {
+    const s=sprites.get(sha), now=visible(spot), target={x:spot.x,y:spot.y,scale:now?1:.55,alpha:now?(spot.c.orphan ? .28 : 1):0};
+    moving=advance(s,target,s.velocity,["x","y","scale","alpha"],dt)||moving;
+    if(s.alpha>.012) drawn.push(spot);
+  }
+  const refs=pointerRefs();
+  for (const ref of refs) {
+    const key=ref.type==="head"?"head":ref.type+":"+ref.name;
+    const p=sprites.get(ref.sha);
+    if (!pointers.has(key)) pointers.set(key,{x:p.x,y:p.y,velocity:{}});
+    ref.visual=pointers.get(key);
+    moving=advance(ref.visual,p,ref.visual.velocity,["x","y"],dt)||moving;
+  }
+  const {w,h,dpr}=metrics;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  ctx.save();ctx.translate(cam.panX,cam.panY);ctx.scale(cam.zoom,cam.zoom);
+  paintNetwork(ctx,drawn,sprites,time);ctx.restore();
+  const labelTop=Math.min(h*.45,$("legend").getBoundingClientRect().bottom-canvas.getBoundingClientRect().top+6);
+  labels(ctx,drawn,refs,p=>worldToScreen(p.x,p.y),w,h,labelTop);
+  renderMini(drawn);
+  if(moving || vm.pending && !reduced.matches) frame=requestAnimationFrame(draw);
+}
+let drag, miniDrag;
+const point = (e,node) => {const r=node.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
+canvas.addEventListener("pointerdown",e=>{
+  if(e.button!==0 || drag) return;
+  const p=point(e,canvas);drag={...p,id:e.pointerId,panX:cam.panX,panY:cam.panY,zoom:cam.zoom,moved:false};
+  setCamera(cam.panX,cam.panY,cam.zoom,true);canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove",e=>{
+  if(drag?.id!==e.pointerId) return;
+  const p=point(e,canvas), dx=p.x-drag.x,dy=p.y-drag.y;
+  if(Math.hypot(dx,dy)>4) drag.moved=true;
+  if(drag.moved) setCamera(drag.panX+dx,drag.panY+dy,drag.zoom,true);
+});
+canvas.addEventListener("pointerup",e=>{
+  if(drag?.id!==e.pointerId) return;
+  const click=!drag.moved;drag=null;
+  if(!click) return;
+  const p=point(e,canvas), w=screenToWorld(p.x,p.y);
+  let best=null, radius=Math.max(13,15/cam.zoom);
+  for(const [sha,spot] of graph.target) {
+    if(!visible(spot)) continue;
+    const station=sprites.get(sha), d=Math.hypot(w.x-station.x,w.y-station.y);
+    if(d<radius) {best=sha;radius=d;}
+  }
+  if(best) inspect(best);
+});
+canvas.addEventListener("lostpointercapture",()=>{drag=null;});
+canvas.addEventListener("wheel",e=>{
+  e.preventDefault();
+  const p=point(e,canvas), z=clamp(cam.zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.045:.0014)),.25,3);
+  setCamera(p.x-(p.x-cam.panX)*z/cam.zoom,p.y-(p.y-cam.panY)*z/cam.zoom,z,true);
+},{passive:false});
+function moveMini(e) {
+  if(!miniBox) return;
+  const p=point(e,mini), x=(p.x-miniBox.x)/miniBox.z, y=(p.y-miniBox.y)/miniBox.z;
+  setCamera(metrics.w/2-x*cam.zoom,metrics.h/2-y*cam.zoom,cam.zoom,true);
+}
+mini.addEventListener("pointerdown",e=>{miniDrag=e.pointerId;mini.setPointerCapture(e.pointerId);moveMini(e);});
+mini.addEventListener("pointermove",e=>{if(miniDrag===e.pointerId)moveMini(e);});
+mini.addEventListener("lostpointercapture",()=>{miniDrag=null;});
+let audioEnabled=false, audioContext;
+function sound(event) {
+  if (!audioEnabled) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    audioContext ||= new Audio();
+    if (audioContext.state==="suspended") audioContext.resume().catch(()=>{});
+    const voices=event==="merge"?[[440,0,.12],[660,.035,.14],[880,.075,.16]]:
+      event==="conflict"?[[125,0,.19],[93,.08,.19]]:[[720,0,.025]];
+    for(const [frequency,delay,duration] of voices) {
+      const t=audioContext.currentTime+delay,o=audioContext.createOscillator(),g=audioContext.createGain();
+      o.frequency.setValueAtTime(frequency,t);o.type=event==="tick"?"triangle":"sine";
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(event==="tick"?.035:.045,t+.006);
+      g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+      o.connect(g);g.connect(audioContext.destination);o.start(t);o.stop(t+duration+.015);
+      o.onended=()=>{o.disconnect();g.disconnect();};
+    }
+  } catch {}
+}
+function toast(text) {
+  $("toast").textContent=text;$("toast").hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$("toast").hidden=true;},4200);
+}
+function press(id,value) { $(id).setAttribute("aria-pressed",String(value)); }
+function copy(text) {
+  return navigator.clipboard?.writeText(text).catch(()=>fallbackCopy(text)) || fallbackCopy(text);
+}
+async function fallbackCopy(text) {
+  const input=el("textarea",text);
+  input.style.cssText="position:fixed;left:-10000px;top:0";
+  const active=document.activeElement;
+  ($("modal").open?$("modal"):document.body).append(input);input.select();
+  const ok=document.execCommand("copy");input.remove();active?.focus();
+  if(!ok) throw Error("Automatic copy was blocked by the browser.");
+}
+function copyAction(text,success) {
+  return copy(text).then(()=>toast(success)).catch(error=>{
+    const box=el("textarea",text);box.readOnly=true;
+    openModal("Copy manually",el("p",error.message),box);box.select();
+  });
+}
+function openModal(title,...body) {
+  const modal=$("modal"), head=el("div",undefined,"row spread");
+  const heading=el("h2",title);heading.id="dialog-title";modal.setAttribute("aria-labelledby",heading.id);
+  head.append(heading,button("Close",()=>modal.close()));
+  const content=el("div",undefined,"spaced");content.append(...body);
+  modal.replaceChildren(head,content);
+  if(!modal.open) modal.showModal();
+}
+function stop() {
+  clearInterval(playing);playing=null;$("play").textContent="▶";$("play").setAttribute("aria-label","Play (Space)");
+}
+function setStep(value,tick=true) {
+  step=clamp(value,0,graph.order.length);
+  if(selected && !visible(graph.target.get(selected))) closeInspector();
+  $("scrub").value=step;$("counter").textContent=step+" / "+graph.order.length;
+  $("prev").disabled=step===0;$("next").disabled=step===graph.order.length;
+  if(tick) sound("tick");
+  wake();
+}
+function play() {
+  if(playing) {stop();return;}
+  if(!graph.order.length) return;
+  if(step===graph.order.length) setStep(0,false);
+  $("play").textContent="Ⅱ";$("play").setAttribute("aria-label","Pause (Space)");
+  const advance=()=>{
+    setStep(step+1);
+    const c=graph.order[step-1];
+    if(c) ensureInView(c.sha);
+    if(step===graph.order.length) stop();
+  };
+  advance();
+  if(step<graph.order.length) playing=setInterval(advance,680/Number($("speed").value));
+}
+function computeHotspots() {
+  const stats=new Map();
+  for(const c of vm.commits.values()) {
+    if(c.orphan && !ghost) continue;
+    for(const path of new Set(c.files.map(f=>f.path))) stats.set(path,(stats.get(path)||0)+1);
+  }
+  hotspots=[...stats].map(([path,n])=>({path,n})).sort((a,b)=>b.n-a.n||a.path.localeCompare(b.path)).slice(0,5);
+}
+function updateHeat() {
+  const card=$("heat");card.hidden=!thermal;card.replaceChildren(el("h3","Top 5 Fragile Files"));
+  const live=[...vm.commits.values()].filter(c=>c.remote);
+  if(live.length){
+    const loaded=live.filter(c=>c.detail).length;
+    card.append(el("p",loaded+" / "+live.length+" GitHub file lists loaded","muted"));
+    if(loaded<live.length) {
+      const b=button(detailRequest?"Loading file statistics…":"Load GitHub file statistics",loadHotspotDetails);
+      b.disabled=!!detailRequest;card.append(b);
+    }
+  }
+  if(!hotspots.length) card.append(el("p","No file changes available yet.","muted"));
+  for(const {path,n} of hotspots) {
+    const item=button(path+" · "+n,()=>{focusFile=path===focusFile?"":path;updateHeat();wake();});
+    item.title=path;item.setAttribute("aria-pressed",String(path===focusFile));card.append(item);
+  }
+  if(focusFile&&!hotspots.some(x=>x.path===focusFile)){
+    card.append(button("Clear file highlight",()=>{focusFile="";updateHeat();wake();}));
+  }
+}
+function refreshUI() {
+  $("title").textContent=vm.name;
+  $("status").textContent=graph.order.length+" stations   /   "+vm.branches.size+" branches   /   "+
+    (vm.HEAD.type==="detached"?"Detached HEAD "+short(vm.tip)+" · create a branch to keep new commits":"HEAD → "+vm.HEAD.target);
+  if(vm.pending) $("status").textContent+="   /   merge blocked";
+  const legend=$("legend");legend.replaceChildren();
+  for(const line of [...vm.branches.keys()].slice(0,8)) {
+    const term=el("span"), swatch=el("i");swatch.style.setProperty("--line",color(line));
+    term.append(swatch,document.createTextNode(line));legend.append(term);
+  }
+  if(vm.branches.size>8) legend.append(el("span","+"+(vm.branches.size-8)+" more"));
+  if(vm.pending) legend.append(button("Resolve merge",()=>inspect("junction")));
+  $("scrub").max=graph.order.length;
+  setStep(step,false);computeHotspots();updateHeat();
+}
+function change(action,feedback,follow=true) {
+  try {
+    stop();
+    const result=action();
+    if(selected==="junction" && !vm.pending) closeInspector();
+    sync(follow);
+    if(selected && !visible(graph.target.get(selected))) closeInspector();
+    if(selected && vm.commits.has(selected)) renderInspector(selected);
+    if(result==="conflict") {sound("conflict");toast("Merge blocked. Inspect the red junction.");ensureInView("junction");}
+    else if(result==="fast-forward" || result==="3-way merge") {sound("merge");toast(result);}
+    else if(typeof feedback==="string") toast(feedback);
+    else if(result==="already up to date") toast("Already up to date.");
+    return true;
+  } catch(error) {toast(error.message);return false;}
+}
+function load(next) {
+  stop();closeInspector();sprites.clear();pointers.clear();focusFile="";
+  detailRequest?.abort();detailRequest=null;
+  vm=next;selected=null;sync();fit(true);
+}
+function setMode(next,reset=true) {
+  if(next!==mode) {loadRequest?.abort();$("repo-status").textContent="GitHub histories show up to 120 commits. Dotted links point outside the window.";}
+  mode=next;press("learn",mode==="learn");press("explore",mode==="explore");
+  $("learning").hidden=mode!=="learn";$("repository").hidden=mode!=="explore";
+  $("cli-toggle").setAttribute("aria-expanded",String(!$("terminal").hidden));
+  if(reset) load(mode==="learn"?lessonVM(chapter):flagship());
+  if(mode==="explore") setRail(true);
+}
+function setRail(open) {
+  $("rail").hidden=!open;$("shell").classList.toggle("closed",!open);
+  $("rail-toggle").setAttribute("aria-expanded",String(open));
+  $("rail-toggle").textContent=mode==="learn"?"☰ Guide":"☰ Repository";
+}
+function commandTokens(text) {
+  const tokens=[], token=/"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\s"'\\]+)/gy;
+  let index=0;
+  while(index<text.length) {
+    while(/\s/.test(text[index] || "") && index<text.length) index++;
+    if(index>=text.length) break;
+    token.lastIndex=index;
+    const match=token.exec(text);
+    if(!match || text[token.lastIndex] && !/\s/.test(text[token.lastIndex])) throw Error("Check the quotes and spaces in the command.");
+    tokens.push(match[1]?.replace(/\\(["\\])/g,"$1") ?? match[2] ?? match[3]);index=token.lastIndex;
+  }
+  return tokens;
+}
+function singleRef(args,op) {
+  if(args.length!==1 || args[0].startsWith("-")) throw Error("Use git "+op+" <ref>.");
+  return args[0];
+}
+const commands = {
+  commit: args=>{
+    const i=args.lastIndexOf("-m");
+    if(i<0 || i!==args.length-2) throw Error('Use git commit -m "message".');
+    return vm.commit(args[i+1]);
+  },
+  branch:([name,...extra])=>{
+    if(!name || extra.length) throw Error("Use git branch <name>.");
+    vm.branch(name);
+  },
+  switch:([arg,target,...extra])=>{
+    if(arg==="-c" && target && !extra.length) {vm.branch(target);return vm.switch(target);}
+    if(arg==="--detach" && target && !extra.length) return vm.switch(vm.resolve(target));
+    if(!arg || target) throw Error("Use git switch <branch> or git switch --detach <sha>.");
+    return vm.switch(arg);
+  },
+  checkout:args=>vm.checkout(singleRef(args,"checkout")),
+  merge:args=>vm.merge(singleRef(args,"merge")),
+  rebase:args=>vm.rebase(singleRef(args,"rebase")),
+  revert:args=>vm.revert(singleRef(args,"revert")),
+  reset:args=>{
+    const modes=args.filter(x=>x.startsWith("--")), refs=args.filter(x=>!x.startsWith("--"));
+    if(modes.length>1) throw Error("Choose one reset mode.");
+    return vm.reset(singleRef(refs,"reset"),modes[0]?.slice(2) || "hard");
+  }
+};
+function run(text) {
+  return change(()=>{
+    const args=commandTokens(text);
+    if(args[0]==="git") args.shift();
+    const op=args.shift();
+    if(!Object.hasOwn(commands,op)) throw Error("Commands: commit, branch, switch, checkout, merge, rebase, revert, reset.");
+    return commands[op](args);
+  });
+}
+const lessonActions = [
+  [["Mint a commit",()=>change(()=>vm.commit("Refine route index",[file("src/routes.ts",21,6)]),"Commit created.")]],
+  [["Create feature/express",()=>run("git branch feature/express")],["Switch to feature/express",()=>run("git switch feature/express")],["Switch to main",()=>run("git switch main")]],
+  [["Detach at the first station",()=>change(()=>vm.checkout(graph.order[0].sha),"Detached HEAD")],["Make an experiment",()=>run('git commit -m "Try a signal timing experiment"')],["Rescue as experiment",()=>run("git switch -c experiment")],["Switch back to main",()=>run("git switch main")]],
+  [["Fast-forward main",()=>run("git merge develop")],["Merge the timetable",()=>run("git merge feature/timetable")]],
+  [["Rebase onto main",()=>{setGhost(true);run("git rebase main");}],["Toggle Ghost Reflog",()=>setGhost(!ghost)]],
+  [["Revert the guard change",()=>run("git revert HEAD")],["Reset to a parent",()=>{setGhost(true);run("git reset --hard HEAD~1");}]],
+  [["Merge feature/checkout",()=>{if(run("git merge feature/checkout") && vm.pending) inspect("junction");}]]
+];
+function selectChapter(index) {
+  chapter=index;
+  if(mode!=="learn") setMode("learn",false);
+  load(lessonVM(chapter));renderChapters();
+}
+function renderChapters() {
+  const order=$("chapters");order.replaceChildren();
+  lessons.forEach(([title],i)=>{
+    const b=button((i+1)+"  "+title,()=>selectChapter(i));
+    b.setAttribute("aria-pressed",String(i===chapter));order.append(b);
+  });
+  const card=$("lesson"), row=el("div",undefined,"row");
+  for(const [name,action] of lessonActions[chapter]) row.append(button(name,action));
+  row.append(button("Restart chapter",()=>selectChapter(chapter)));
+  card.replaceChildren(el("h3",lessons[chapter][0]),el("p",lessons[chapter][1]),row);
+}
+function setGhost(value) {
+  ghost=value;press("ghost",value);computeHotspots();updateHeat();
+  if(selected && !visible(graph.target.get(selected))) closeInspector();
+  wake();
+}
+function setHot(value) {thermal=value;press("hot",value);updateHeat();wake();}
+function closeInspector() {selected=null;$("inspector").hidden=true;wake();}
+function inspect(sha) {
+  const data=graph.target.get(sha);
+  if(!data) return;
+  if(data.c.orphan) setGhost(true);
+  if(data.i>=step) setStep(Math.min(data.i+1,graph.order.length),false);
+  selected=sha;
+  if(sha==="junction") {showConflict();fly(sha);return;}
+  $("inspector").hidden=false;
+  renderInspector(sha);fly(sha);
+  const commit=vm.commits.get(sha), owner=vm;
+  if(commit.remote && !commit.detail) {
+    loadCommitDetails(owner,commit).catch(()=>{});
+  }
+}
+const detailPromises=new WeakMap();
+function loadCommitDetails(owner,commit,signal) {
+  if(detailPromises.has(commit)) return detailPromises.get(commit);
+  const details=github(repoPath(commit.remote)+"/commits/"+commit.sha,signal).then(data=>{
+    commit.files=(data.files || []).map(f=>file(f.filename,f.additions,f.deletions));
+    commit.detail=true;delete commit.detailError;
+  }).catch(error=>{
+    if(error.name!=="AbortError") commit.detailError=error.message;
+    throw error;
+  }).finally(()=>{
+    detailPromises.delete(commit);
+    if(vm===owner){
+      computeHotspots();updateHeat();wake();
+      if(selected===commit.sha) renderInspector(commit.sha);
+    }
+  });
+  detailPromises.set(commit,details);
+  return details;
+}
+async function loadHotspotDetails() {
+  if(detailRequest) return;
+  const owner=vm, request=new AbortController();detailRequest=request;updateHeat();
+  try {
+    const remaining=graph.order.slice().reverse().filter(c=>c.remote && !c.detail);
+    for(let i=0;i<remaining.length&&!request.signal.aborted;i+=4) {
+      const settled=await Promise.allSettled(remaining.slice(i,i+4).map(c=>loadCommitDetails(owner,c,request.signal)));
+      const failed=settled.find(r=>r.status==="rejected");
+      if(failed) throw failed.reason;
+    }
+  } catch(error) {
+    if(!request.signal.aborted) toast(error.message+" File coverage is shown on the X-Ray card.");
+  } finally {
+    if(detailRequest===request){detailRequest=null;updateHeat();}
+  }
+}
+function showConflict() {
+  if(!vm.pending) return;
+  const copy=el("p","Choose a resolution for "+vm.pending.overlaps.join(", ")+". The merge will record both parent commits.");
+  const opts=el("div",undefined,"row");
+  for(const [label,value] of [["Keep main","main"],["Keep feature","feature"],["Combine Both","both"]]) {
+    opts.append(button(label,()=>{
+      if(change(()=>vm.resolveMerge(value),"Resolved merge recorded.")) {
+        sound("merge");$("modal").close();inspect(vm.tip);
+      }
+    }));
+  }
+  const detail=el("div");
+  for(const path of vm.pending.overlaps) {
+    const left=vm.pending.left.find(x=>x.path===path), right=vm.pending.right.find(x=>x.path===path);
+    detail.append(el("p",path+"  ·  current +"+left.add+"/−"+left.del+"  ·  incoming +"+right.add+"/−"+right.del,"mono"));
+  }
+  openModal("Resolve merge conflict",copy,detail,opts);
+}
+function anatomy(c) {
+  if(c.kind==="rebase") return "Rebase replayed this commit on a new parent. The original SHA was "+short(c.rewrittenFrom)+".";
+  if(c.kind==="revert") return "This forward commit reverses the recorded file changes from "+short(c.reverted)+".";
+  if(c.parents.length>=2) return "An interchange: the first parent was the current tip, and the other parent connects the incoming history.";
+  if(!c.parents.length) return "A root snapshot. It starts its own history.";
+  if(!vm.commits.has(c.parents[0])) return "This commit has a parent outside the imported history window.";
+  return "A snapshot with one parent. A branch can move away while the commit and parent link stay the same.";
+}
+function renderInspector(sha) {
+  const c=vm.commits.get(sha);
+  if(!c) return;
+  const drawer=$("inspector"), head=el("div",undefined,"row spread"), actions=el("div",undefined,"row"), parents=el("div",undefined,"row");
+  head.append(el("span",c.orphan?"Ghost Reflog":"Station inspector","eyebrow"),button("Close",closeInspector));
+  actions.append(button("Copy "+short(c.sha),()=>copyAction(short(c.sha),"Short SHA copied.")),
+    button("Copy full SHA",()=>copyAction(c.sha,"Full recorded SHA copied.")),
+    button("Checkout",()=>change(()=>vm.checkout(sha),"Detached HEAD at "+short(sha))));
+  for(const parent of c.parents) {
+    const b=button(short(parent),()=>inspect(parent));b.title=vm.commits.has(parent)?parent:"Outside loaded history";b.disabled=!vm.commits.has(parent);parents.append(b);
+  }
+  const stack=el("div",undefined,"spaced"), explanation=el("section",undefined,"lesson"), info=el("div");
+  info.append(el("strong",c.author || "Unknown author"),el("p",new Date(c.timestamp).toLocaleString(),"muted"),el("code",c.sha,"muted"));
+  explanation.append(el("h3","Git anatomy"),el("p",anatomy(c)));
+  if(c.resolution) explanation.append(el("p","Resolution: "+({"main":"kept current changes","feature":"accepted incoming changes","both":"combined both changes"})[c.resolution]+"."));
+  const files=el("section");files.append(el("h3","File changes"));
+  if(!c.files.length) files.append(el("p",c.detailError || (c.remote&&!c.detail?"GitHub file stats load when this station opens.":"No per-file changes recorded."),"muted"));
+  const max=c.files.reduce((max,f)=>Math.max(max,f.add+f.del),1);
+  for(const f of c.files) {
+    const item=el("div",undefined,"diff"), summary=el("div",undefined,"row spread"), stats=el("span",undefined,"row");
+    stats.append(el("span",f.binary?"binary":"+"+f.add,"plus"),el("span",f.binary?"":"−"+f.del,"minus"));
+    summary.append(el("span",f.path),stats);
+    const chart=el("div",undefined,"bar"), add=el("i"), del=el("i");
+    add.style.cssText="width:"+f.add/max*100+"%;background:var(--main)";
+    del.style.cssText="width:"+f.del/max*100+"%;background:var(--red)";
+    chart.append(add,del);item.append(summary,chart);files.append(item);
+  }
+  stack.append(el("h2",subject(c)),info,actions,el("h3","Parents"),parents,explanation,files);
+  drawer.replaceChildren(head,stack);
+}
+async function exportPoster() {
+  const b=bounds(), margin=125, top=205, footer=130;
+  const w=Math.max(960,b.x1-b.x0+2*margin), h=Math.max(480,b.y1-b.y0+top+footer);
+  if(w*2>32760 || w*h*4>55000000) throw Error("This history is too large to export in one browser canvas. Scrub to a smaller snapshot.");
+  const poster=document.createElement("canvas");poster.width=w*2;poster.height=h*2;
+  const p=poster.getContext("2d"), drawn=[...graph.target.values()].filter(visible), positions=new Map();
+  for(const {c,x,y} of drawn) positions.set(c.sha,{x,y,scale:1,alpha:c.orphan ? .28 : 1});
+  const dx=margin+(w-(b.x1-b.x0+margin*2))/2-b.x0;
+  p.scale(2,2);p.fillStyle=skin["bg-canvas"];p.fillRect(0,0,w,h);
+  p.fillStyle=skin["border-hairline"];
+  for(let x=12;x<w;x+=24) for(let y=12;y<h-90;y+=24) p.fillRect(x,y,1,1);
+  p.fillStyle=color("main");p.font="13px monospace";p.fillText("GITMETRO / TRANSIT ATLAS",38,45);
+  p.fillStyle=skin["text-primary"];p.font="bold 43px system-ui";p.fillText(vm.name,36,102,w-72);
+  p.save();p.translate(dx,top);paintNetwork(p,drawn,positions,0);p.restore();
+  labels(p,drawn,pointerRefs().map(ref=>({...ref,visual:positions.get(ref.sha)})),
+    pos=>({x:pos.x+dx,y:pos.y+top}),w,h-100,0,positions,true);
+  p.fillStyle=skin["border-hairline"];p.fillRect(36,h-87,w-72,1);
+  p.fillStyle=skin["text-muted"];p.font="13px monospace";
+  const metadata=["REPO  "+vm.name,"COMMITS  "+drawn.filter(s=>s.c.sha!=="junction").length,
+    "BRANCHES  "+vm.branches.size,"HOTSPOT  "+(hotspots[0]?.path || "—"),"MAPPED WITH GITMETRO"].join("   •   ");
+  p.fillText(metadata,36,h-57,w-72);
+  let x=36;
+  for(const line of [...vm.branches.keys()].slice(0,9)) {
+    const width=p.measureText(line).width+25;
+    if(x+width>w-36) break;
+    p.fillStyle=color(line);p.fillRect(x,h-34,10,4);p.fillStyle=skin["text-primary"];p.fillText(line,x+15,h-29);x+=width+15;
+  }
+  const blob=await new Promise((resolve,reject)=>poster.toBlob(blob=>blob?resolve(blob):reject(Error("The browser could not encode this poster.")),"image/png"));
+  const url=URL.createObjectURL(blob), a=el("a");a.href=url;
+  a.download=(vm.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"gitmetro")+"-poster.png";
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function openOffline() {
+  const input=el("textarea");input.setAttribute("aria-label","Paste Git log output");input.spellcheck=false;
+  const result=el("p",undefined,"alert");result.setAttribute("role","status");
+  const controls=el("div",undefined,"row");
+  controls.append(button("Copy Terminal Command",()=>copyAction(importCommand,"Terminal command copied.")),
+    button("Map pasted history",()=>{
+      try {
+        const source=parseLog(input.value);
+        loadRequest?.abort();
+        $("modal").close();setMode("explore",false);load(source);
+        $("repo-status").textContent="Offline import complete. Your pasted log was processed in this tab.";
+        if(metrics.w<600) setRail(false);
+      } catch(e) {result.textContent=e.message;}
+    }));
+  openModal("Offline Git log import",el("p","Run this command in your repository and paste the output. GitMetro processes it locally."),
+    el("pre",importCommand),input,controls,result);
+}
+$("learn").onclick=()=>{if(mode!=="learn"){setMode("learn");setRail(innerWidth>860);}};
+$("explore").onclick=()=>{if(mode!=="explore") setMode("explore");else setRail(true);};
+$("rail-toggle").onclick=()=>setRail($("rail").hidden);
+$("theme").onclick=()=>{
+  document.documentElement.dataset.theme=light()?"obsidian":"vignelli";
+  press("theme",light());readSkin();wake();
+};
+$("audio").onclick=()=>{
+  audioEnabled=!audioEnabled;press("audio",audioEnabled);
+  $("audio").textContent=audioEnabled?"Sound on":"Sound off";
+  sound("tick");
+};
+$("support").onclick=()=>{
+  const note=el("p","GitMetro is free, open in your browser, and runs with zero ads or tracking.");
+  const links=el("div",undefined,"row");
+  const addLink=(label,url)=>{
+    const link=el("a",label);link.href=url;link.target="_blank";link.rel="noopener noreferrer";links.append(link);
+  };
+  const repository=repositoryUrl();
+  if(repository) {
+    addLink("Star on GitHub",repository);
+    addLink("Report an issue",repository+"/issues");
+    addLink("Contribute",repository+"/blob/HEAD/CONTRIBUTING.md");
+  }
+  if(DONATION_URL) addLink("Support the maintainer",DONATION_URL);
+  const share=button("Copy GitMetro link",()=>{
+    const homepage=new URL(location.href);homepage.hash="";homepage.search="";
+    copyAction(homepage.href,"GitMetro link copied.");
+  });
+  if(location.protocol==="https:" || location.protocol==="http:") links.append(share);
+  openModal("Support GitMetro ☕",note,
+    el("p","Share GitMetro with someone learning Git, report a bug, or help improve a lesson."),links);
+};
+$("fit").onclick=()=>fit();$("hot").onclick=()=>setHot(!thermal);$("ghost").onclick=()=>setGhost(!ghost);
+$("cli-toggle").onclick=()=>{
+  $("terminal").hidden=!$("terminal").hidden;$("cli-toggle").setAttribute("aria-expanded",String(!$("terminal").hidden));
+  if(!$("terminal").hidden) $("command").focus();
+};
+$("cli-form").onsubmit=e=>{e.preventDefault();if(run($("command").value)) {$("command").value="";hints();}};
+function hints() {
+  const text=$("command").value.trimStart(), row=$("suggestions");
+  const templates=['git commit -m "New snapshot"',"git branch feature/express","git switch main","git merge develop","git rebase main","git revert HEAD","git reset --hard HEAD~1"];
+  const match=/^git (switch|checkout|merge|rebase|reset)\s+(.*)$/.exec(text);
+  const candidates=match?
+    [...vm.branches.keys(),...vm.tags.keys()].filter(r=>r.startsWith(match[2])).map(r=>"git "+match[1]+" "+r):
+    templates.filter(s=>s.startsWith(text));
+  row.replaceChildren(...(candidates.length?candidates:templates).slice(0,7).map(s=>button(s.replace(/^git /,"").split(" ")[0]+(match?" "+s.split(" ").at(-1):""),()=>{
+    $("command").value=s;$("command").focus();hints();
+  })));
+}
+$("command").oninput=hints;
+$("command").onkeydown=e=>{
+  if(e.key==="Tab" && !e.shiftKey && $("suggestions").firstElementChild && $("command").value) {
+    const old=$("command").value;$("suggestions").firstElementChild.click();
+    if(old!==$("command").value) e.preventDefault();
+  }
+};
+$("play").onclick=play;
+$("prev").onclick=()=>{stop();setStep(step-1);if(step) ensureInView(graph.order[step-1].sha);};
+$("next").onclick=()=>{stop();setStep(step+1);if(step) ensureInView(graph.order[step-1].sha);};
+$("scrub").oninput=e=>{stop();setStep(Number(e.target.value));if(step) ensureInView(graph.order[step-1].sha);};
+$("speed").onchange=()=>{if(playing){stop();play();}};
+$("shortcuts").onclick=()=>openModal("Keyboard shortcuts",
+  el("p","T Theme  ·  G Ghost Reflog  ·  H Thermal X-Ray  ·  F Fit Map"),el("p","Space Play / Pause  ·  ← / → Step  ·  ? Shortcuts"),
+  el("p","Drag to pan. Scroll to zoom at the cursor. Drag the minimap frame to move around the network."),
+  el("p","100% Client-Side • Zero Backend • Code Stays In Your Tab"));
+$("stations").onclick=()=>{
+  const nodes=el("div",undefined,"spaced");nodes.style.cssText="max-height:58dvh;overflow:auto";
+  if(vm.pending) nodes.append(button("Resolve merge conflict",()=>{$("modal").close();inspect("junction");}));
+  for(const c of graph.order) {
+    if(c.orphan&&!ghost) continue;
+    const b=button(short(c.sha)+"  "+subject(c),()=>{$("modal").close();inspect(c.sha);});
+    b.style.cssText="white-space:normal;text-align:left;overflow-wrap:anywhere";nodes.append(b);
+  }
+  openModal("Stations",nodes);
+};
+$("offline").onclick=openOffline;
+$("demo").onclick=()=>{loadRequest?.abort();load(flagship());$("repo-status").textContent="AstraCore demo loaded. All 45 commits and their file statistics are built in.";if(innerWidth<861)setRail(false);};
+$("poster").onclick=()=>exportPoster().catch(e=>toast(e.message));
+$("share").onclick=()=>{
+  const url=new URL(location.href);
+  url.hash="state="+encode(vm);copyAction(url.href,location.protocol==="file:"?"Scenario copied. Use the same hosted page address to share with others.":"Scenario URL copied.");
+};
+$("repo-form").onsubmit=async e=>{
+  e.preventDefault();loadRequest?.abort();const request=new AbortController();loadRequest=request;
+  $("repo-status").textContent="Reading GitHub history…";
+  try{
+    const path=repoPath($("repo-input").value), source=await fetchRepo(path,request.signal);
+    if(request.signal.aborted)return;
+    load(source);$("repo-status").textContent="Mapped "+source.commits.size+" commits. Open stations to load GitHub file statistics.";
+    if(innerWidth<861) setRail(false);
+  }catch(error){
+    if(request.signal.aborted)return;
+    $("repo-status").textContent=error.message+" Use Offline Paste Mode to map a local checkout.";
+    openModal("GitHub import unavailable",el("p",error.message),button("Offline Paste Mode",openOffline));
+  }
+};
+document.addEventListener("keydown",e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||$("modal").open||e.target.closest("input,textarea,select,[contenteditable]"))return;
+  const key=e.key.toLowerCase();
+  if(e.repeat && !["arrowleft","arrowright"].includes(key))return;
+  if(key===" " && e.target.closest("button,a"))return;
+  const keys={t:()=> $("theme").click(),g:()=>setGhost(!ghost),h:()=>setHot(!thermal),f:()=>fit()," ":play,
+    arrowleft:()=> $("prev").click(),arrowright:()=> $("next").click(),"?":()=> $("shortcuts").click(),escape:closeInspector};
+  if(Object.hasOwn(keys,key)){e.preventDefault();keys[key]();}
+});
+$("modal").addEventListener("close",()=>{if(selected==="junction") selected=null;wake();});
+const useInitialHash = () => {
+  if(!location.hash.startsWith("#state=")) return;
+  try {
+    const received=decode(location.hash.slice(7));setMode("explore",false);load(received);
+    $("repo-status").textContent="Shared scenario loaded locally.";
+  } catch(e) {toast("Could not load shared scenario. "+e.message);}
+};
+readSkin();renderChapters();hints();setRail(innerWidth>860);
+metrics=resizeCanvas(canvas);sync();fit(true);useInitialHash();
+addEventListener("hashchange",useInitialHash);
+new ResizeObserver(()=>{
+  const before=metrics;metrics=resizeCanvas(canvas);
+  if(before.w!==metrics.w || before.h!==metrics.h) {
+    const center={x:(before.w/2-cam.panX)/cam.zoom,y:(before.h/2-cam.panY)/cam.zoom};
+    setCamera(metrics.w/2-center.x*cam.zoom,metrics.h/2-center.y*cam.zoom,cam.zoom,true);
+  } else wake();
+}).observe($("map"));
+addEventListener("resize",()=>{metrics=resizeCanvas(canvas);wake();});
+function monitorDpr(){
+  matchMedia("(resolution: "+(devicePixelRatio||1)+"dppx)").addEventListener("change",()=>{
+    metrics=resizeCanvas(canvas);wake();monitorDpr();
+  },{once:true});
+}
+monitorDpr();
+</script>
+</body>
+</html>

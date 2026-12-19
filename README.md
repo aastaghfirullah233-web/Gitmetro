@@ -4,6 +4,8 @@ Git history as a subway map. Learn by moving branches, follow commits through me
 
 ## Try it
 
+**[Open GitMetro live](https://gitmetro.z3phyrus7.chatgpt.site)**
+
 Download or clone this repository and open [`index.html`](index.html) in a modern browser. GitMetro runs from one HTML file with no build step, dependencies, or account.
 
 - **Learn Git Visually** covers seven hands-on lessons, from snapshots and detached HEAD to rebase, reset, and merge conflicts.

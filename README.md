@@ -1,6 +1,8 @@
 # GitMetro
 
-Git history as a subway map. Learn by moving branches, follow commits through merges, or turn a repository's history into a map you can inspect and share.
+GitMetro turns Git history into a subway map. Commits are stations, branches are lines, and merge commits are interchanges. It’s for people learning Git and for developers or teachers who want to explain how a repository’s history fits together.
+
+In the sandbox, you can see where branches diverge, try a rebase, and resolve a practice merge conflict. You can also map a public GitHub repository or inspect a local Git log in your browser.
 
 ## Try it
 
@@ -24,6 +26,8 @@ git log --all --parents --date=iso --numstat --format="COMMIT|%H|%P|%an|%ad|%D|%
 
 The demo, sandbox, and pasted logs run in your tab. Public GitHub imports contact GitHub directly and may hit its unauthenticated API limit. Long histories are sampled. Dotted tracks represent parents outside the imported history window. Operations in the sandbox affect only the in-memory graph.
 
-## Contribute or support
+## Support GitMetro
 
-A star or a share helps other people find GitMetro. Bug reports, lesson feedback, and focused pull requests are welcome. See [the contribution guide](CONTRIBUTING.md).
+GitMetro is free to use. Financial support would help cover the time it takes to maintain the project and improve it. That includes writing more hands-on Git lessons, fixing bugs, making the map easier to use on phones, and testing how it handles different repository histories.
+
+You can also support the project by starring the repo, sharing the demo with someone learning Git, or [reporting a bug](../../issues). If you’d like to improve the code or a lesson, see the [contribution guide](CONTRIBUTING.md).
